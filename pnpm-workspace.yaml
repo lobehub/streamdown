@@ -8,6 +8,7 @@ publicHoistPattern:
   - '*semantic-release*'
 
 allowBuilds:
+  core-js: true
   esbuild: true
   node-pty: false
   unrs-resolver: true
