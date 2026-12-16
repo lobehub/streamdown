@@ -2,6 +2,13 @@
 
 # Changelog
 
+## [1.4.8](https://github.com/lobehub/streamdown/compare/v1.4.7...v1.4.8) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **latex**: Keep line breaks with spacing out of bracket conversion, closes [#15](https://github.com/lobehub/streamdown/issues/15) ([85aee8e](https://github.com/lobehub/streamdown/commit/85aee8e))
+
 ## [1.4.7](https://github.com/lobehub/streamdown/compare/v1.4.6...v1.4.7) (2026-11-25)
 
 
