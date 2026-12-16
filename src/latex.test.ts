@@ -139,6 +139,19 @@ describe('convertLatexDelimiters', () => {
     expect(convertLatexDelimiters(content)).toBe(expected);
   });
 
+  test('keeps a line break with extra spacing inside a formula', () => {
+    const content =
+      '$$\\begin{cases}1, & x \\ge 0\\\\[2pt] 0, & x < 0\\end{cases}$$\n\nThen \\[y^2\\]';
+    const expected =
+      '$$\\begin{cases}1, & x \\ge 0\\\\[2pt] 0, & x < 0\\end{cases}$$\n\nThen $$y^2$$';
+    expect(convertLatexDelimiters(content)).toBe(expected);
+  });
+
+  test('keeps a line break followed by a parenthesis inside a formula', () => {
+    const content = '$$a \\\\(b)$$ and \\(c\\)';
+    expect(convertLatexDelimiters(content)).toBe('$$a \\\\(b)$$ and $c$');
+  });
+
   test('handles empty string', () => {
     expect(convertLatexDelimiters('')).toBe('');
   });
@@ -323,6 +336,14 @@ describe('escapeTextUnderscores', () => {
 });
 
 describe('escapeCurrencyDollars', () => {
+  test('escapes currency after a line break with extra spacing', () => {
+    const content =
+      '\\begin{aligned}a\\\\[2pt]b\\end{aligned} costs $20, then \\[y\\]';
+    expect(escapeCurrencyDollars(content)).toBe(
+      '\\begin{aligned}a\\\\[2pt]b\\end{aligned} costs \\$20, then \\[y\\]',
+    );
+  });
+
   test('escapes simple currency values', () => {
     const content = 'The price is $20';
     const expected = 'The price is \\$20';

@@ -51,7 +51,8 @@ const replaceUnescapedPipes = (formula: string): string =>
  * @returns The string with LaTeX bracket delimiters converted to dollar sign delimiters
  */
 export function convertLatexDelimiters(text: string): string {
-  const pattern = /(```[\s\S]*?```|`.*?`)|\\\[([\s\S]*?[^\\])\\\]|\\\((.*?)\\\)/g;
+  // `\\[2pt]` is a line break with extra spacing, not an opening `\[`
+  const pattern = /(```[\s\S]*?```|`.*?`)|(?<!\\)\\\[([\s\S]*?[^\\])\\\]|(?<!\\)\\\((.*?)\\\)/g;
   return text.replaceAll(
     pattern,
     (
@@ -166,7 +167,7 @@ export function escapeCurrencyDollars(text: string): string {
     // 6. Number lists in math mode: $1,-1,0$ or $1,2,3$ (comma-separated numbers, possibly negative)
     // 7. LaTeX bracket notation: \[...\]
     // 8. LaTeX parenthesis notation: \(...\)
-    /(```[\s\S]*?```|`[^\n`]*`|\$\$[\s\S]*?\$\$|(?<!\\)\$(?!\$)[^$]*\\[^$]*(?<!\\)\$(?!\$)|\$\d+\$|\$-?\d+(?:,-?\d+)+\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\))/g,
+    /(```[\s\S]*?```|`[^\n`]*`|\$\$[\s\S]*?\$\$|(?<!\\)\$(?!\$)[^$]*\\[^$]*(?<!\\)\$(?!\$)|\$\d+\$|\$-?\d+(?:,-?\d+)+\$|(?<!\\)\\\[[\s\S]*?\\\]|(?<!\\)\\\(.*?\\\))/g,
     (match) => manager.add(match),
   );
 
