@@ -51,21 +51,26 @@ const replaceUnescapedPipes = (formula: string): string =>
  * @returns The string with LaTeX bracket delimiters converted to dollar sign delimiters
  */
 export function convertLatexDelimiters(text: string): string {
-  const pattern = /(```[\s\S]*?```|`.*?`)|\\\[([\s\S]*?[^\\])\\\]|\\\((.*?)\\\)/g;
+  // Match `\[` / `\(` only when preceded by an even number of backslashes so
+  // `\\[2pt]` (a line break with extra spacing) is ignored while `\\\(x\)`
+  // (an escaped literal backslash followed by a real opener) still converts.
+  const pattern =
+    /(```[\s\S]*?```|`.*?`)|(?<!\\)((?:\\\\)*)(?:\\\[([\s\S]*?[^\\])\\\]|\\\((.*?)\\\))/g;
   return text.replaceAll(
     pattern,
     (
       match: string,
       codeBlock: string | undefined,
+      leadingBackslashes: string | undefined,
       squareBracket: string | undefined,
       roundBracket: string | undefined,
     ): string => {
       if (codeBlock !== undefined) {
         return codeBlock;
       } else if (squareBracket !== undefined) {
-        return `$$${squareBracket}$$`;
+        return `${leadingBackslashes ?? ''}$$${squareBracket}$$`;
       } else if (roundBracket !== undefined) {
-        return `$${roundBracket}$`;
+        return `${leadingBackslashes ?? ''}$${roundBracket}$`;
       }
       return match;
     },
@@ -164,9 +169,9 @@ export function escapeCurrencyDollars(text: string): string {
     // 4. Inline math with LaTeX commands: $...\...$ (must contain backslash to distinguish from currency)
     // 5. Simple number formulas: $1$, $10$, $100$ (pure digits in math mode)
     // 6. Number lists in math mode: $1,-1,0$ or $1,2,3$ (comma-separated numbers, possibly negative)
-    // 7. LaTeX bracket notation: \[...\]
-    // 8. LaTeX parenthesis notation: \(...\)
-    /(```[\s\S]*?```|`[^\n`]*`|\$\$[\s\S]*?\$\$|(?<!\\)\$(?!\$)[^$]*\\[^$]*(?<!\\)\$(?!\$)|\$\d+\$|\$-?\d+(?:,-?\d+)+\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\))/g,
+    // 7. LaTeX bracket notation: \[...\] (only after an even number of preceding backslashes)
+    // 8. LaTeX parenthesis notation: \(...\) (only after an even number of preceding backslashes)
+    /(```[\s\S]*?```|`[^\n`]*`|\$\$[\s\S]*?\$\$|(?<!\\)\$(?!\$)[^$]*\\[^$]*(?<!\\)\$(?!\$)|\$\d+\$|\$-?\d+(?:,-?\d+)+\$|(?<!\\)(?:\\\\)*(?:\\\[[\s\S]*?\\\]|\\\(.*?\\\)))/g,
     (match) => manager.add(match),
   );
 

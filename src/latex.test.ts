@@ -48,6 +48,11 @@ describe('preprocessLaTeX', () => {
     expect(preprocessLaTeX(content)).toBe(expected);
   });
 
+  test('converts LaTeX delimiters immediately after an escaped backslash', () => {
+    expect(preprocessLaTeX('\\\\\\(x\\)')).toBe('\\\\$x$');
+    expect(preprocessLaTeX('\\\\\\[x^2\\]')).toBe('\\\\$$x^2$$');
+  });
+
   test('escapes mhchem commands', () => {
     const content = '$\\ce{H2O}$ and $\\pu{123 J}$';
     const expected = '$\\\\ce{H2O}$ and $\\\\pu{123 J}$';
@@ -137,6 +142,31 @@ describe('convertLatexDelimiters', () => {
     const content = 'Text \\[x^2\\] `code with \\[y^2\\]` and \\(z^2\\)';
     const expected = 'Text $$x^2$$ `code with \\[y^2\\]` and $z^2$';
     expect(convertLatexDelimiters(content)).toBe(expected);
+  });
+
+  test('keeps a line break with extra spacing inside a formula', () => {
+    const content =
+      '$$\\begin{cases}1, & x \\ge 0\\\\[2pt] 0, & x < 0\\end{cases}$$\n\nThen \\[y^2\\]';
+    const expected =
+      '$$\\begin{cases}1, & x \\ge 0\\\\[2pt] 0, & x < 0\\end{cases}$$\n\nThen $$y^2$$';
+    expect(convertLatexDelimiters(content)).toBe(expected);
+  });
+
+  test('keeps a line break followed by a parenthesis inside a formula', () => {
+    const content = '$$a \\\\(b)$$ and \\(c\\)';
+    expect(convertLatexDelimiters(content)).toBe('$$a \\\\(b)$$ and $c$');
+  });
+
+  test('respects preceding backslash parity for delimiters', () => {
+    // 3 backslashes = escaped literal `\\` followed by opening `\(` / `\[`
+    expect(convertLatexDelimiters('\\\\\\(x\\)')).toBe('\\\\$x$');
+    expect(convertLatexDelimiters('\\\\\\[x^2\\]')).toBe('\\\\$$x^2$$');
+    // 4 backslashes = two literal `\\` pairs, so `[` / `(` is not an opener
+    expect(convertLatexDelimiters('\\\\\\\\[2pt] and \\\\\\\\(b) then \\[y\\]')).toBe(
+      '\\\\\\\\[2pt] and \\\\\\\\(b) then $$y$$',
+    );
+    // 5 backslashes = two literal `\\` pairs followed by opening `\(`
+    expect(convertLatexDelimiters('\\\\\\\\\\(z\\)')).toBe('\\\\\\\\$z$');
   });
 
   test('handles empty string', () => {
@@ -323,6 +353,26 @@ describe('escapeTextUnderscores', () => {
 });
 
 describe('escapeCurrencyDollars', () => {
+  test('escapes currency after a line break with extra spacing', () => {
+    const content =
+      '\\begin{aligned}a\\\\[2pt]b\\end{aligned} costs $20, then \\[y\\]';
+    expect(escapeCurrencyDollars(content)).toBe(
+      '\\begin{aligned}a\\\\[2pt]b\\end{aligned} costs \\$20, then \\[y\\]',
+    );
+  });
+
+  test('respects preceding backslash parity when protecting LaTeX delimiters', () => {
+    // 3 backslashes = literal `\\` followed by a real math opener, so `$20` inside stays protected
+    expect(escapeCurrencyDollars('\\\\\\[$20\\]')).toBe('\\\\\\[$20\\]');
+    expect(escapeCurrencyDollars('\\\\\\($20\\)')).toBe('\\\\\\($20\\)');
+    expect(escapeCurrencyDollars('\\\\\\[$20\\] and $30')).toBe('\\\\\\[$20\\] and \\$30');
+    expect(escapeCurrencyDollars('\\\\\\($20\\) and $30')).toBe('\\\\\\($20\\) and \\$30');
+    // 4 backslashes = two literal `\\` pairs, not an opener, so `$20` after it is still escaped
+    expect(escapeCurrencyDollars('\\\\\\\\[2pt] costs $20, then \\[y\\]')).toBe(
+      '\\\\\\\\[2pt] costs \\$20, then \\[y\\]',
+    );
+  });
+
   test('escapes simple currency values', () => {
     const content = 'The price is $20';
     const expected = 'The price is \\$20';
